@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Heart to QR 3D - Nam Helios</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background: radial-gradient(ellipse at center, #0a0e2a 0%, #000000 100%);
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        .universe-3d {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* Giảm số lượng nebula và tối ưu */
+        .nebula-cloud {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(30px);
+            opacity: 0.08;
+            animation: nebulaPulse 80s infinite ease-in-out;
+        }
+
+        .distant-star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: distantTwinkle 10s infinite ease-in-out;
+            will-change: transform, opacity;
+        }
+
+        /* Black hole đơn giản hóa */
+        .black-hole {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 150px;
+            height: 150px;
+            background: radial-gradient(circle, #000000 0%, transparent 70%);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            filter: blur(15px);
+            animation: blackHolePulse 25s infinite ease-in-out;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2;
+        }
+
+        /* Canvas trái tim */
+        #pinkboard {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 3;
+            opacity: 1;
+            transition: opacity 3s ease-in-out;
+            filter: drop-shadow(0 0 20px #ff2fa8);
+            max-width: 85vw;
+            max-height: 45vh;
+        }
+
+        /* QR container */
+        #qr-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            z-index: 4;
+            opacity: 0;
+            transition: opacity 2s ease-in-out, transform 2s ease-in-out;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 65vw;
+            max-width: 180px;
+        }
+
+        #qr-container.show {
+            opacity: 1 !important;
+            transform: translate(-50%, -50%) scale(1);
+            animation: glowPulse 4s infinite ease-in-out;
+        }
+
+        #qr-code {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 1;
+            background: #fff;
+            padding: 10px;
+            border-radius: 14px;
+            box-shadow: 0 0 20px rgba(255, 52, 144, 0.8);
+            animation: heartbeat 2.5s infinite ease-in-out;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        #qr-code img {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+        }
+
+        .message {
+            margin-top: 12px;
+            color: white;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+            text-shadow: 0 0 12px #ff2fa8;
+            text-align: center;
+            padding: 0 10px;
+            font-weight: bold;
+        }
+
+        .message.show {
+            opacity: 1 !important;
+        }
+
+        .secret-text {
+            position: absolute;
+            bottom: 15px;
+            width: 100%;
+            text-align: center;
+            font-size: 16px;
+            color: #ff4ecb;
+            opacity: 0;
+            font-weight: bold;
+            text-shadow: 0 0 8px #ff37c9;
+            transition: opacity 1s ease-in-out;
+            padding: 0 15px;
+            box-sizing: border-box;
+            z-index: 2;
+        }
+
+        .secret-text.show {
+            opacity: 1 !important;
+        }
+
+        /* Trái tim rơi tối ưu */
+        .falling-heart {
+            position: absolute;
+            top: -20px;
+            color: #ff4da6;
+            font-size: 14px;
+            animation: fall linear forwards;
+            pointer-events: none;
+            text-shadow: 0 0 8px #ff2ebd;
+            z-index: 1;
+            will-change: transform;
+        }
+
+        /* ANIMATIONS TỐI ƯU */
+        @keyframes nebulaPulse {
+            0%, 100% { 
+                opacity: 0.06; 
+                transform: scale(1);
+            }
+            50% { 
+                opacity: 0.12; 
+                transform: scale(1.1);
+            }
+        }
+
+        @keyframes distantTwinkle {
+            0%, 100% { 
+                opacity: 0.2; 
+                transform: scale(1);
+            }
+            50% { 
+                opacity: 0.8; 
+                transform: scale(1.2);
+            }
+        }
+
+        @keyframes blackHolePulse {
+            0%, 100% { 
+                transform: translate(-50%, -50%) scale(1);
+            }
+            50% { 
+                transform: translate(-50%, -50%) scale(1.05);
+            }
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(110vh) rotate(180deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes glowPulse {
+            0% { filter: drop-shadow(0 0 8px #ff008c); }
+            50% { filter: drop-shadow(0 0 15px #ff20d4); }
+            100% { filter: drop-shadow(0 0 8px #ff008c); }
+        }
+
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            30% { transform: scale(1.04); }
+            60% { transform: scale(1); }
+            80% { transform: scale(1.04); }
+            100% { transform: scale(1); }
+        }
+
+        .credit {
+            position: fixed;
+            bottom: 6px;
+            right: 6px;
+            font-size: 9px;
+            color: rgba(255, 255, 255, 0.25);
+            z-index: 9999;
+        }
+
+        /* Media queries tối ưu */
+        @media (max-width: 768px) {
+            .black-hole {
+                width: 120px;
+                height: 120px;
+            }
+            
+            #qr-container {
+                width: 60vw;
+                max-width: 160px;
+            }
+            
+            #qr-code {
+                padding: 8px;
+                border-radius: 12px;
+            }
+            
+            .message {
+                font-size: 13px;
+                margin-top: 10px;
+            }
+            
+            .secret-text {
+                font-size: 14px;
+                bottom: 12px;
+            }
+            
+            .falling-heart {
+                font-size: 12px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            #qr-container {
+                width: 55vw;
+                max-width: 140px;
+            }
+            
+            #qr-code {
+                padding: 6px;
+            }
+            
+            .message {
+                font-size: 12px;
+            }
+            
+            .secret-text {
+                font-size: 13px;
+                bottom: 10px;
+            }
+        }
+
+        @media (max-height: 500px) and (orientation: landscape) {
+            #pinkboard {
+                max-height: 55vh;
+            }
+            
+            #qr-container {
+                transform: translate(-50%, -50%) scale(0.7);
+            }
+            
+            #qr-container.show {
+                transform: translate(-50%, -50%) scale(0.85);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Vũ trụ 3D tối ưu -->
+    <div class="universe-3d" id="universe3d">
+        <div class="black-hole"></div>
+    </div>
+
+    <div class="container" id="mainContainer">
+        <canvas id="pinkboard"></canvas>
+
+        <div id="qr-container">
+            <div id="qr-code">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://namvippros1vn.github.io/my-html-/" 
+                     alt="QR Code" loading="lazy">
+            </div>
+            <div class="message">✨</div>
+        </div>
+
+        <div class="secret-text" id="secret"></div>
+    </div>
+
+    <script>
+        /* ==============================
+           ⭐ TẠO VŨ TRỤ 3D TỐI ƯU
+        ===============================*/
+        function createOptimizedUniverse() {
+            const universe = document.getElementById('universe3d');
+            
+            // Giảm số lượng nebula từ 6 xuống 3
+            createOptimizedNebulaClouds(universe);
+            
+            // Giảm số lượng sao từ 150 xuống 80
+            createOptimizedDistantStars(universe);
+        }
+
+        function createOptimizedNebulaClouds(container) {
+            const nebulaColors = [
+                'radial-gradient(circle, rgba(255, 100, 255, 0.08), transparent)',
+                'radial-gradient(circle, rgba(100, 200, 255, 0.06), transparent)',
+                'radial-gradient(circle, rgba(255, 200, 100, 0.05), transparent)'
+            ];
+
+            for (let i = 0; i < 3; i++) {
+                const nebula = document.createElement('div');
+                nebula.className = 'nebula-cloud';
+                
+                const size = 200 + Math.random() * 300;
+                nebula.style.width = `${size}px`;
+                nebula.style.height = `${size}px`;
+                nebula.style.left = `${Math.random() * 100}%`;
+                nebula.style.top = `${Math.random() * 100}%`;
+                nebula.style.background = nebulaColors[i];
+                nebula.style.animationDelay = `${Math.random() * 80}s`;
+                
+                container.appendChild(nebula);
+            }
+        }
+
+        function createOptimizedDistantStars(container) {
+            for (let i = 0; i < 80; i++) {
+                const star = document.createElement('div');
+                star.className = 'distant-star';
+                
+                const size = Math.random() * 1.5;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.left = `${Math.random() * 100}vw`;
+                star.style.top = `${Math.random() * 100}vh`;
+                star.style.animationDelay = `${Math.random() * 10}s`;
+                star.style.boxShadow = `0 0 ${size * 2}px white`;
+                
+                // Ít màu sắc hơn để tối ưu
+                if (Math.random() > 0.9) {
+                    star.style.background = '#ff6b6b';
+                }
+                
+                container.appendChild(star);
+            }
+        }
+
+        /* ==============================
+           ⭐ HIỆU ỨNG TRÁI TIM RƠI TỐI ƯU
+        ===============================*/
+        let heartCount = 0;
+        const MAX_HEARTS = 100; // Giới hạn số trái tim trên màn hình
+
+        function createOptimizedFallingHeart() {
+            if (heartCount >= MAX_HEARTS) return;
+            
+            heartCount++;
+            const heart = document.createElement("div");
+            heart.classList.add("falling-heart");
+            heart.innerHTML = "❤";
+
+            // Tối ưu hóa style
+            heart.style.cssText = `
+                left: ${Math.random() * 100}vw; 
+                font-size: ${12 + Math.random() * 8}px;
+                animation-duration: ${2.5 + Math.random() * 2}s; 
+                opacity: ${0.7 + Math.random() * 0.3};
+                color: #ff4da6;
+                text-shadow: 0 0 6px #ff2ebd;
+            `;
+
+            document.body.appendChild(heart);
+            
+            // Tự động xóa
+            setTimeout(() => {
+                if (heart.parentNode) {
+                    heart.remove();
+                    heartCount--;
+                }
+            }, 4500);
+        }
+
+        /* ============================== 
+           ⚡ CODE TRÁI TIM TAN TỐI ƯU
+        ===============================*/
+        var settings = {
+            particles: { 
+                length: 2500, // Giảm từ 4800 xuống 2500
+                duration: 2.8, 
+                velocity: 130, 
+                effect: -0.65, 
+                size: 10 
+            },
+        };
+
+        // Giữ nguyên code particle nhưng với số lượng ít hơn
+        var Point=function(x,y){this.x=x||0;this.y=y||0;};
+        Point.prototype.clone=function(){return new Point(this.x,this.y);};
+        Point.prototype.length=function(l){if(l===undefined)return Math.sqrt(this.x*this.x+this.y*this.y);this.normalize();this.x*=l;this.y*=l;return this;};
+        Point.prototype.normalize=function(){var l=this.length();this.x/=l;this.y/=l;return this;};
+
+        var Particle=function(){this.position=new Point();this.velocity=new Point();this.acceleration=new Point();this.age=0;};
+        Particle.prototype.initialize=function(x,y,dx,dy){this.position.x=x;this.position.y=y;this.velocity.x=dx;this.velocity.y=dy;this.acceleration.x=dx*settings.particles.effect;this.acceleration.y=dy*settings.particles.effect;this.age=0;};
+        Particle.prototype.update=function(dt){this.position.x+=this.velocity.x*dt;this.position.y+=this.velocity.y*dt;this.velocity.x+=this.acceleration.x*dt;this.velocity.y+=this.acceleration.y*dt;this.age+=dt;};
+        Particle.prototype.draw=function(ctx,img){function ease(t){return(--t)*t*t+1;}var s=img.width*ease(this.age/settings.particles.duration);ctx.globalAlpha=1-this.age/settings.particles.duration;ctx.drawImage(img,this.position.x-s/2,this.position.y-s/2,s,s);};
+
+        var ParticlePool=function(l){this.particles=new Array(l);for(var i=0;i<l;i++)this.particles[i]=new Particle();this.firstActive=0;this.firstFree=0;this.duration=settings.particles.duration;};
+
+        ParticlePool.prototype.add=function(x,y,dx,dy){this.particles[this.firstFree].initialize(x,y,dx,dy);this.firstFree++;if(this.firstFree===this.particles.length)this.firstFree=0;if(this.firstActive===this.firstFree){this.firstActive++;if(this.firstActive===this.particles.length)this.firstActive=0;}};
+
+        ParticlePool.prototype.update=function(dt){var i;if(this.firstActive<this.firstFree){for(i=this.firstActive;i<this.firstFree;i++)this.particles[i].update(dt);}else{for(i=this.firstActive;i<this.particles.length;i++)this.particles[i].update(dt);for(i=0;i<this.firstFree;i++)this.particles[i].update(dt);}while(this.particles[this.firstActive].age>=this.duration&&this.firstActive!==this.firstFree){this.firstActive++;if(this.firstActive===this.particles.length)this.firstActive=0;}};
+
+        ParticlePool.prototype.draw=function(ctx,img){var i;if(this.firstActive<this.firstFree){for(i=this.firstActive;i<this.firstFree;i++)this.particles[i].draw(ctx,img);}else{for(i=this.firstActive;i<this.particles.length;i++)this.particles[i].draw(ctx,img);for(i=0;i<this.firstFree;i++)this.particles[i].draw(ctx,img);}};
+
+        (function(canvas){
+            var ctx=canvas.getContext("2d");
+            var particles=new ParticlePool(settings.particles.length);
+            var particleRate=settings.particles.length/settings.particles.duration;
+            var time;
+
+            var heartPoint=function(t){
+                return new Point(
+                    160*Math.pow(Math.sin(t),3),
+                    130*Math.cos(t)-50*Math.cos(2*t)-20*Math.cos(3*t)-10*Math.cos(4*t)+25
+                );
+            };
+
+            var img=(function(){
+                var c=document.createElement("canvas");
+                var cx=c.getContext("2d");
+                c.width=c.height=settings.particles.size;
+                cx.beginPath();
+
+                var t=-Math.PI,p=convert(t);
+                cx.moveTo(p.x,p.y);
+
+                function convert(t){
+                    var pt=heartPoint(t);
+                    return new Point(
+                        c.width/2+pt.x*c.width/350,
+                        c.height/2-pt.y*c.height/350
+                    );
+                }
+
+                while(t<Math.PI){
+                    t+=0.01;
+                    p=convert(t);
+                    cx.lineTo(p.x,p.y);
+                }
+                cx.fillStyle="#ff3eaa";
+                cx.fill();
+
+                var im=new Image();
+                im.src=c.toDataURL();
+                return im;
+            })();
+
+            var start=Date.now();
+            var qrShown=false;
+
+            function render(){
+                requestAnimationFrame(render);
+
+                var newT=Date.now()/1000;
+                var dt=newT-(time||newT);
+                time=newT;
+
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+
+                var e=Date.now()-start;
+
+                if(e>5000 && !qrShown){
+                    qrShown=true;
+
+                    document.getElementById("pinkboard").style.opacity="0";
+
+                    setTimeout(()=>{
+                        document.getElementById("qr-container").classList.add("show");
+
+                        setTimeout(()=>{
+                            document.querySelector(".message").classList.add("show");
+                            document.getElementById("secret").classList.add("show");
+                        },800);
+
+                    },800);
+                }
+
+                var effective=particleRate;
+                if(e>3500) effective*=Math.max(0,1-(e-3500)/2000);
+
+                var amount=effective*dt;
+                for(var i=0;i<amount;i++){
+                    var pos=heartPoint(Math.PI-2*Math.PI*Math.random());
+                    var dir=pos.clone().length(settings.particles.velocity);
+                    particles.add(
+                        canvas.width/2+pos.x,
+                        canvas.height/2-pos.y,
+                        dir.x,-dir.y
+                    );
+                }
+
+                particles.update(dt);
+                particles.draw(ctx,img);
+            }
+
+            function resize(){
+                const isMobile = window.innerWidth <= 768;
+                canvas.width = isMobile ? window.innerWidth : window.innerWidth;
+                canvas.height = isMobile ? window.innerHeight : window.innerHeight;
+            }
+            window.onresize=resize;
+
+            resize();
+            render();
+
+        })(document.getElementById("pinkboard"));
+
+        /* ==============================
+           ⭐ KHỞI CHẠY TẤT CẢ HIỆU ỨNG TỐI ƯU
+        ===============================*/
+        function initializeOptimizedEffects() {
+            console.log('🚀 Khởi tạo hệ thống tối ưu...');
+            
+            createOptimizedUniverse();
+            
+            // Tần suất trái tim rơi vừa phải
+            setInterval(createOptimizedFallingHeart, 50);
+            
+            // Tạo một vài trái tim ban đầu
+            for(let i=0; i<8; i++) {
+                setTimeout(() => createOptimizedFallingHeart(), i * 200);
+            }
+
+            console.log('✅ Hệ thống tối ưu đã sẵn sàng!');
+        }
+
+        // Tối ưu hóa sự kiện touch
+        document.addEventListener('touchstart', function(e) {
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        let lastTap = 0;
+        document.addEventListener('touchend', function(e) {
+            const currentTime = new Date().getTime();
+            const tapLength = currentTime - lastTap;
+            if (tapLength < 500 && tapLength > 0) {
+                e.preventDefault();
+            }
+            lastTap = currentTime;
+        });
+
+        // Khởi động
+        window.addEventListener('load', initializeOptimizedEffects);
+
+        // Tối ưu resize
+        let resizeTimeout;
+        window.addEventListener('resize', function() {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(function() {
+                const container = document.getElementById('mainContainer');
+                container.style.transform = 'rotateY(0deg) rotateX(0deg) scale(1)';
+            }, 250);
+        });
+
+    </script>
+    <div class="credit">cre: Đinh Bảo Nam</div>
+</body>
+</html>
