@@ -383,7 +383,7 @@
            ⭐ HIỆU ỨNG TRÁI TIM RƠI TỐI ƯU
         ===============================*/
         let heartCount = 0;
-        const MAX_HEARTS = 100; // Giới hạn số trái tim trên màn hình
+        const MAX_HEARTS = 200; // Giới hạn số trái tim trên màn hình
 
         function createOptimizedFallingHeart() {
             if (heartCount >= MAX_HEARTS) return;
@@ -391,7 +391,7 @@
             heartCount++;
             const heart = document.createElement("div");
             heart.classList.add("falling-heart");
-            heart.innerHTML = "❤";
+            heart.innerHTML = "💩";
 
             // Tối ưu hóa style
             heart.style.cssText = `
@@ -419,7 +419,7 @@
         ===============================*/
         var settings = {
             particles: { 
-                length: 2500, // Giảm từ 4800 xuống 2500
+                length: 2500, // Giảm từ 4800 xuống 2400
                 duration: 2.8, 
                 velocity: 130, 
                 effect: -0.65, 
@@ -601,4 +601,5 @@
     </script>
     <div class="credit">cre: Đinh Bảo Nam</div>
 </body>
+
 </html>
